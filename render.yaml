@@ -12,4 +12,5 @@ services:
       - key: CHECK_INTERVAL
         value: 600
       - key: WEBHOOK_URL
-        value: https://your-app-name.onrender.com
+
+        value: https://ig-monitor.onrender.com/
