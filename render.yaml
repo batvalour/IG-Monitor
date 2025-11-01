@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: instagram-monitor
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        value: your_bot_token_here
+      - key: TELEGRAM_CHAT_ID
+        value: your_chat_id_here
+      - key: CHECK_INTERVAL
+        value: 600
+      - key: WEBHOOK_URL
+        value: https://your-app-name.onrender.com
