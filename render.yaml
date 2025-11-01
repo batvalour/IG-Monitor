@@ -6,11 +6,12 @@ services:
     startCommand: gunicorn app:app
     envVars:
       - key: TELEGRAM_BOT_TOKEN
-        value: your_bot_token_here
+        value: 8240568972:AAEzLlOYe7JevRBUJvP2fMQ05mYR8ROl2d8
       - key: TELEGRAM_CHAT_ID
-        value: your_chat_id_here
+        value: 7809791078
       - key: CHECK_INTERVAL
         value: 600
       - key: WEBHOOK_URL
 
         value: https://ig-monitor.onrender.com/
+
