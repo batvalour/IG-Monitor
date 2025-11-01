@@ -241,11 +241,15 @@ def home():
         'authorized_users_count': len(authorized_users)
     })
 
-@app.route('/webhook', methods=['POST'])
+@app.route('/webhook', methods=['POST', 'GET'])
 def webhook():
     """Telegram webhook endpoint"""
+    if request.method == 'GET':
+        return jsonify({'status': 'Webhook endpoint is active', 'ok': True})
+    
     try:
         update = request.json
+        print(f"Received update: {json.dumps(update, indent=2)}")
         
         if 'message' in update:
             message = update['message']
@@ -253,12 +257,17 @@ def webhook():
             text = message.get('text', '')
             username = message['from'].get('username', 'User')
             
-            print(f"Received message from {username} ({chat_id}): {text}")
+            print(f"Processing message from {username} ({chat_id}): {text}")
             handle_telegram_command(chat_id, text, username)
+            print(f"Command handled successfully")
+        else:
+            print(f"No message in update: {update.keys()}")
         
         return jsonify({'ok': True})
     except Exception as e:
         print(f"Webhook error: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'ok': False, 'error': str(e)})
 
 @app.route('/check')
@@ -283,7 +292,7 @@ def status():
 def setup_webhook():
     """Setup Telegram webhook"""
     if not TELEGRAM_BOT_TOKEN:
-        print("No bot token, skipping webhook setup")
+        print("❌ No bot token, skipping webhook setup")
         return
     
     # Get webhook URL from environment
@@ -291,17 +300,39 @@ def setup_webhook():
     
     if webhook_url:
         try:
+            # Remove any trailing slashes
+            webhook_url = webhook_url.rstrip('/')
+            full_webhook = f"{webhook_url}/webhook"
+            
+            print(f"🔧 Setting webhook to: {full_webhook}")
+            
             url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/setWebhook"
-            response = requests.post(url, json={'url': f"{webhook_url}/webhook"})
+            response = requests.post(url, json={'url': full_webhook}, timeout=10)
+            
+            print(f"Response status: {response.status_code}")
+            print(f"Response body: {response.text}")
+            
             if response.status_code == 200:
-                print(f"✅ Webhook set to: {webhook_url}/webhook")
+                result = response.json()
+                if result.get('ok'):
+                    print(f"✅ Webhook set successfully!")
+                else:
+                    print(f"❌ Webhook failed: {result.get('description')}")
             else:
                 print(f"❌ Failed to set webhook: {response.text}")
+                
+            # Verify webhook
+            verify_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/getWebhookInfo"
+            verify_response = requests.get(verify_url, timeout=10)
+            print(f"📋 Webhook info: {verify_response.text}")
+            
         except Exception as e:
-            print(f"Error setting webhook: {str(e)}")
+            print(f"❌ Error setting webhook: {str(e)}")
+            import traceback
+            traceback.print_exc()
     else:
         print("⚠️ No WEBHOOK_URL set, webhook not configured")
-        print("💡 For webhook mode, set WEBHOOK_URL environment variable")
+        print("💡 Set WEBHOOK_URL environment variable to your Render app URL")
 
 if __name__ == '__main__':
     # Load initial accounts
